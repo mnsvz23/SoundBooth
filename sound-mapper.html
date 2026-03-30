@@ -1,0 +1,1609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SoundBooth — Mapper</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,300;0,8..60,400;0,8..60,600;1,8..60,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f4f1ec;
+  --bg-warm: #efeae3;
+  --surface: #ffffff;
+  --surface-hover: #faf8f5;
+  --border: #ddd8d0;
+  --border-light: #e8e4dd;
+  --text: #1a1a1a;
+  --text-2: #5a5650;
+  --text-3: #9a958d;
+  --text-4: #bbb6ae;
+  --accent: #c0432e;
+  --accent-light: #d45a3e;
+  --accent-bg: rgba(192, 67, 46, 0.06);
+  --accent-bg-hover: rgba(192, 67, 46, 0.1);
+  --green: #3a8a5c;
+  --radius: 6px;
+  --radius-sm: 4px;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.04);
+  --shadow: 0 2px 8px rgba(0,0,0,0.06);
+  --font-display: 'Outfit', sans-serif;
+  --font-body: 'Outfit', sans-serif;
+  --font-mono: 'IBM Plex Mono', monospace;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+button, .sound-tile, .nav-tab, .kit-btn, .toggle, .btn, .row-play-btn, label, .slider-row, .toggle-row {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+body {
+  font-family: var(--font-body);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+
+/* ── Layout ── */
+.app {
+  display: grid;
+  grid-template-columns: 1fr 280px;
+  grid-template-rows: auto 1fr;
+  min-height: 100vh;
+}
+
+/* ── Top Nav ── */
+.top-nav {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+  padding: 0 32px;
+  background: var(--bg);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.nav-tab {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--text-3);
+  padding: 16px 20px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  position: relative;
+  transition: color 0.2s;
+}
+
+.nav-tab:hover { color: var(--text-2); }
+
+.nav-tab.active {
+  color: var(--accent);
+}
+
+.nav-tab.active::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 20px;
+  right: 20px;
+  height: 2px;
+  background: var(--accent);
+  border-radius: 1px 1px 0 0;
+}
+
+/* ── Main Panel ── */
+.main-panel {
+  padding: 28px 36px 80px;
+  overflow-y: auto;
+  max-height: calc(100vh - 49px);
+}
+
+/* ── Soundboard View ── */
+.board-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 32px;
+}
+
+.board-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex-shrink: 0;
+}
+
+.board-title {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+}
+
+.board-count {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-3);
+  margin-left: auto;
+}
+
+/* Kit selector for soundboard */
+.kit-selector {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 28px;
+  flex-wrap: wrap;
+}
+
+.kit-btn {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--text-3);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.kit-btn:hover {
+  border-color: var(--text-4);
+  color: var(--text-2);
+}
+
+.kit-btn.active {
+  background: var(--text);
+  color: var(--surface);
+  border-color: var(--text);
+}
+
+/* Category */
+.category-label {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--text-3);
+  margin: 28px 0 12px;
+  padding-left: 2px;
+}
+
+.category-label:first-of-type { margin-top: 0; }
+
+/* Sound tiles */
+.tile-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sound-tile {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 14px 10px;
+  min-width: 100px;
+  cursor: pointer;
+  transition: all 0.12s;
+  position: relative;
+  box-shadow: var(--shadow-sm);
+}
+
+.sound-tile:hover {
+  border-color: var(--text-4);
+  box-shadow: var(--shadow);
+  transform: translateY(-1px);
+}
+
+.sound-tile:active {
+  transform: translateY(0);
+  box-shadow: var(--shadow-sm);
+}
+
+.sound-tile.playing {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+}
+
+.tile-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tile-name {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.tile-icon {
+  width: 16px;
+  height: 16px;
+  opacity: 0.3;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.sound-tile:hover .tile-icon { opacity: 0.6; }
+.sound-tile.playing .tile-icon { opacity: 1; }
+
+.tile-type {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-4);
+  margin-top: 3px;
+}
+
+/* ── Mapper View ── */
+.mapper-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+}
+
+.mapper-title {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+}
+
+.mapper-title span {
+  color: var(--text-3);
+  font-weight: 400;
+}
+
+.mapper-actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.btn {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 8px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text-3);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.btn:hover {
+  border-color: var(--text-4);
+  color: var(--text-2);
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.btn-primary:hover {
+  background: #a83a28;
+  border-color: #a83a28;
+  color: #fff;
+}
+
+/* Sequence chips */
+/* Import modal */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.modal-overlay.visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.modal-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.12), 0 4px 16px rgba(0, 0, 0, 0.06);
+  width: 560px;
+  max-width: calc(100vw - 48px);
+  max-height: calc(100vh - 80px);
+  display: flex;
+  flex-direction: column;
+  transform: translateY(16px) scale(0.97);
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.modal-overlay.visible .modal-box {
+  transform: translateY(0) scale(1);
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.modal-header h3 {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.modal-close {
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: transparent;
+  color: var(--text-3);
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.modal-close:hover {
+  background: var(--bg);
+  color: var(--text);
+}
+
+.modal-body {
+  padding: 16px 24px;
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.modal-body p {
+  font-size: 12px;
+  color: var(--text-3);
+  line-height: 1.5;
+}
+
+.modal-textarea {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.6;
+  width: 100%;
+  min-height: 220px;
+  max-height: 400px;
+  resize: vertical;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text);
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.modal-textarea::placeholder {
+  color: var(--text-4);
+}
+
+.modal-textarea:focus {
+  border-color: var(--accent);
+}
+
+.modal-error {
+  font-size: 12px;
+  color: var(--accent);
+  min-height: 18px;
+}
+
+.modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 16px 24px 20px;
+  border-top: 1px solid var(--border-light);
+}
+
+/* Mapper rows */
+.mapper-section {
+  margin-bottom: 8px;
+}
+
+.mapper-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius);
+  background: var(--surface);
+  margin-bottom: 4px;
+  transition: all 0.12s;
+}
+
+.mapper-row:hover {
+  border-color: var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+.row-bullet {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-4);
+  flex-shrink: 0;
+}
+
+.row-bullet.high { background: var(--accent); }
+.row-bullet.med { background: #d4a24e; }
+
+.row-name {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text);
+  flex: 1;
+  min-width: 0;
+}
+
+.row-dropdown {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 6px 28px 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text-2);
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1L5 5L9 1' stroke='%239a958d' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  min-width: 140px;
+  transition: border-color 0.15s;
+}
+
+.row-dropdown:hover { border-color: var(--text-4); }
+.row-dropdown:focus { border-color: var(--accent); outline: none; }
+
+.row-play-btn {
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  opacity: 0.25;
+  transition: opacity 0.15s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.row-play-btn:hover { opacity: 0.7; background: var(--accent-bg); }
+.row-play-btn.playing-row { opacity: 1; }
+
+/* ── Controls Sidebar ── */
+.sidebar {
+  border-left: 1px solid var(--border);
+  background: var(--bg);
+  padding: 24px 20px;
+  overflow-y: auto;
+  max-height: calc(100vh - 49px);
+  position: sticky;
+  top: 49px;
+}
+
+.sidebar-title {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 20px;
+}
+
+.sidebar-section {
+  margin-bottom: 24px;
+}
+
+.sidebar-label {
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--text-3);
+  margin-bottom: 8px;
+}
+
+.now-playing-name {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+  min-height: 21px;
+}
+
+.now-playing-name.empty {
+  color: var(--text-4);
+}
+
+/* Waveform */
+.waveform-box {
+  background: #1a1a1a;
+  border-radius: var(--radius-sm);
+  height: 64px;
+  overflow: hidden;
+  position: relative;
+}
+
+.waveform-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.waveform-idle {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.waveform-idle-bar {
+  width: 2px;
+  height: 4px;
+  background: rgba(192, 67, 46, 0.4);
+  border-radius: 1px;
+  margin: 0 1.5px;
+  animation: idle-pulse 1.8s ease-in-out infinite;
+}
+
+.waveform-idle-bar:nth-child(1) { animation-delay: 0s; }
+.waveform-idle-bar:nth-child(2) { animation-delay: 0.15s; }
+.waveform-idle-bar:nth-child(3) { animation-delay: 0.3s; }
+.waveform-idle-bar:nth-child(4) { animation-delay: 0.45s; }
+.waveform-idle-bar:nth-child(5) { animation-delay: 0.6s; }
+.waveform-idle-bar:nth-child(6) { animation-delay: 0.45s; }
+.waveform-idle-bar:nth-child(7) { animation-delay: 0.3s; }
+
+@keyframes idle-pulse {
+  0%, 100% { height: 4px; opacity: 0.4; }
+  50% { height: 14px; opacity: 0.7; }
+}
+
+.waveform-box.active .waveform-idle { display: none; }
+.waveform-box:not(.active) .waveform-canvas { opacity: 0; }
+
+/* Playback controls */
+.slider-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.slider-label {
+  font-size: 12px;
+  color: var(--text-3);
+  min-width: 48px;
+}
+
+.slider-val {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-3);
+  min-width: 32px;
+  text-align: right;
+}
+
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1;
+  height: 4px;
+  background: var(--border);
+  border-radius: 2px;
+  outline: none;
+  cursor: pointer;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--accent);
+  cursor: pointer;
+  border: 3px solid var(--bg);
+  box-shadow: 0 0 0 1px var(--border);
+}
+
+/* Toggle switches */
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.toggle-label {
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.toggle {
+  width: 36px;
+  height: 20px;
+  border-radius: 10px;
+  background: var(--border);
+  position: relative;
+  cursor: pointer;
+  transition: background 0.2s;
+  border: none;
+  padding: 0;
+}
+
+.toggle.on {
+  background: var(--accent);
+}
+
+.toggle::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.2s;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.15);
+}
+
+.toggle.on::after {
+  transform: translateX(16px);
+}
+
+/* Mapped summary */
+.summary-list {
+  list-style: none;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.summary-item {
+  font-size: 11px;
+  color: var(--text-3);
+  padding: 3px 0;
+  line-height: 1.4;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.summary-item:last-child { border-bottom: none; }
+
+.summary-item .mapped-to {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.summary-empty {
+  font-size: 12px;
+  font-style: italic;
+  color: var(--text-4);
+}
+
+/* ── Footer ── */
+.footer-brand {
+  font-family: var(--font-display);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--text-4);
+  text-align: right;
+  margin-top: 40px;
+}
+
+/* ── View toggle ── */
+.view-panel { display: none; }
+.view-panel.active { display: block; }
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-4); }
+
+/* ── Responsive ── */
+@media (max-width: 860px) {
+  .app { grid-template-columns: 1fr; }
+  .sidebar {
+    position: fixed; right: 0; top: 49px; bottom: 0; width: 280px;
+    transform: translateX(100%); transition: transform 0.3s; z-index: 200;
+    box-shadow: -4px 0 20px rgba(0,0,0,0.08);
+  }
+  .sidebar.open { transform: translateX(0); }
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- Top Nav -->
+  <nav class="top-nav">
+    <button class="nav-tab active" data-view="soundboard">Soundboard</button>
+    <button class="nav-tab" data-view="mapper">Sound Mapper</button>
+  </nav>
+
+  <!-- ── Main Panel ── -->
+  <main class="main-panel">
+
+    <!-- Soundboard View -->
+    <div class="view-panel active" id="view-soundboard">
+      <div class="board-header">
+        <div class="board-dot"></div>
+        <div class="board-title">Sound Library</div>
+        <div class="board-count" id="sampleCount">242 samples</div>
+      </div>
+
+      <div class="kit-selector" id="kitSelector"></div>
+
+      <div id="boardGrid"></div>
+    </div>
+
+    <!-- Mapper View -->
+    <div class="view-panel" id="view-mapper">
+      <div class="mapper-header">
+        <div class="mapper-title">Element <span>&rarr;</span> Sound Mapper</div>
+        <div class="mapper-actions">
+          <button class="btn" id="btnResetDefaults">Reset Defaults</button>
+          <button class="btn" id="btnClearAll">Clear All</button>
+          <button class="btn" id="btnImportJson">Import JSON</button>
+          <button class="btn btn-primary" id="btnExportJson">Export JSON</button>
+        </div>
+      </div>
+
+      <div id="mapperRows"></div>
+    </div>
+
+  </main>
+
+  <!-- ── Sidebar ── -->
+  <aside class="sidebar">
+    <div class="sidebar-title">Controls</div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Now Playing</div>
+      <div class="now-playing-name empty" id="npName">&mdash;</div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Waveform</div>
+      <div class="waveform-box" id="waveformBox">
+        <canvas class="waveform-canvas" id="waveformCanvas"></canvas>
+        <div class="waveform-idle">
+          <div class="waveform-idle-bar"></div>
+          <div class="waveform-idle-bar"></div>
+          <div class="waveform-idle-bar"></div>
+          <div class="waveform-idle-bar"></div>
+          <div class="waveform-idle-bar"></div>
+          <div class="waveform-idle-bar"></div>
+          <div class="waveform-idle-bar"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Playback</div>
+      <div class="slider-row">
+        <span class="slider-label">Volume</span>
+        <input type="range" id="volumeSlider" min="0" max="100" value="80">
+        <span class="slider-val" id="volumeVal">80%</span>
+      </div>
+      <div class="slider-row">
+        <span class="slider-label">Speed</span>
+        <input type="range" id="rateSlider" min="50" max="200" value="100">
+        <span class="slider-val" id="rateVal">1.0x</span>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Options</div>
+      <div class="toggle-row">
+        <span class="toggle-label">Loop</span>
+        <button class="toggle" id="toggleLoop"></button>
+      </div>
+      <div class="toggle-row">
+        <span class="toggle-label">Overlap</span>
+        <button class="toggle on" id="toggleOverlap"></button>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Mapped Summary</div>
+      <ul class="summary-list" id="summaryList">
+        <li class="summary-empty">No mappings yet</li>
+      </ul>
+    </div>
+
+    <div class="footer-brand">SoundBooth</div>
+  </aside>
+
+</div>
+
+<div class="modal-overlay" id="importModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>Import JSON Mapping</h3>
+      <button class="modal-close" id="importModalClose">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p>Paste the JSON output from Export JSON. Only recognized interaction IDs and valid kits will be applied.</p>
+      <textarea class="modal-textarea" id="importTextarea" placeholder='{"msg-sent": {"kit": "snd-sine", "sound": "transition_up"}, ...}' spellcheck="false"></textarea>
+      <div class="modal-error" id="importError"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" id="importCancelBtn">Cancel</button>
+      <button class="btn btn-primary" id="importApplyBtn">Apply</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+// Sound Data — all 6 kits
+// ══════════════════════════════════════════════
+const KITS = {
+  'snd-sine': {
+    label: 'SND Sine', color: '#c0432e',
+    path: 'sounds/snd-sine/',
+    categories: {
+      'Tap': ['tap_01','tap_02','tap_03','tap_04','tap_05'],
+      'Swipe': ['swipe','swipe_01','swipe_02','swipe_03','swipe_04','swipe_05'],
+      'Type': ['type_01','type_02','type_03','type_04','type_05'],
+      'Action': ['button','select','toggle_on','toggle_off'],
+      'Transition': ['transition_up','transition_down'],
+      'Feedback': ['notification','caution','disabled','celebration'],
+      'Loop': ['progress_loop','ringtone_loop']
+    }
+  },
+  'snd-piano': {
+    label: 'SND Piano', color: '#8b6f5e',
+    path: 'sounds/snd-piano/',
+    categories: {
+      'Tap': ['tap_01','tap_02','tap_03','tap_04','tap_05'],
+      'Swipe': ['swipe','swipe_01','swipe_02','swipe_03','swipe_04','swipe_05'],
+      'Type': ['type_01','type_02','type_03','type_04','type_05'],
+      'Action': ['button','select','toggle_on','toggle_off'],
+      'Transition': ['transition_up','transition_down'],
+      'Feedback': ['notification','caution','disabled','celebration'],
+      'Loop': ['progress_loop','ringtone_loop']
+    }
+  },
+  'snd-industrial': {
+    label: 'SND Industrial', color: '#5a6a72',
+    path: 'sounds/snd-industrial/',
+    categories: {
+      'Tap': ['tap_01','tap_02','tap_03','tap_04','tap_05'],
+      'Swipe': ['swipe','swipe_01','swipe_02','swipe_03','swipe_04','swipe_05'],
+      'Type': ['type_01','type_02','type_03','type_04','type_05'],
+      'Action': ['button','select','toggle_on','toggle_off'],
+      'Transition': ['transition_up','transition_down'],
+      'Feedback': ['notification','caution','disabled','celebration'],
+      'Loop': ['progress_loop','ringtone_loop']
+    }
+  },
+  'kenney': {
+    label: 'Kenney', color: '#d07040',
+    path: 'sounds/kenney/',
+    categories: {
+      'Clicks': ['click_001','click_002','click_003','click_004','click_005'],
+      'Errors': ['error_001','error_002','error_003','error_004','error_005'],
+      'Toggles': ['toggle_001','toggle_002','toggle_003','toggle_004'],
+      'Confirmations': ['confirmation_001','confirmation_002','confirmation_003','confirmation_004'],
+      'Switches': ['switch_001','switch_002','switch_003','switch_004','switch_005','switch_006','switch_007'],
+      'Open': ['open_001','open_002','open_003','open_004'],
+      'Close': ['close_001','close_002','close_003','close_004'],
+      'Maximize': ['maximize_001','maximize_002','maximize_003'],
+      'Minimize': ['minimize_001','minimize_002','minimize_003'],
+      'Drops': ['drop_001','drop_002','drop_003','drop_004'],
+      'Scroll': ['scroll_001','scroll_002','scroll_003'],
+      'Select': ['select_001','select_002','select_003','select_004'],
+      'Question': ['question_001','question_002','question_003'],
+      'Pluck': ['pluck_001','pluck_002'],
+      'Back': ['back_001','back_002','back_003','back_004'],
+      'Scratch': ['scratch_001','scratch_002','scratch_003'],
+      'Glass': ['glass_001','glass_002','glass_003','glass_004'],
+      'Bong': ['bong_001']
+    }
+  },
+  'octave': {
+    label: 'Octave', color: '#4a7a8a',
+    path: 'sounds/octave/',
+    categories: {
+      'Beeps': [
+        'beep-attention','beep-brightpop','beep-glitchy','beep-hightone','beep-holdtone',
+        'beep-horn','beep-metallic','beep-organ','beep-piano','beep-plucked','beep-reedy',
+        'beep-rejected','beep-roadblock','beep-shinymetal','beep-timber','beep-warmguitar','beep-xylo'
+      ],
+      'Taps': [
+        'tap-crisp','tap-double','tap-hollow','tap-mellow','tap-metallic','tap-muted',
+        'tap-percussive','tap-professional','tap-resonant','tap-simple','tap-warm','tap-wooden'
+      ],
+      'Slides': ['slide-magic','slide-metal','slide-network','slide-paper','slide-rock','slide-scissors']
+    }
+  },
+  'notifications': {
+    label: 'Notifications', color: '#7a5a8a',
+    path: 'sounds/notifications/',
+    categories: {
+      'Chimes': [
+        'Alarmed','Beeper','Belligerent','Calm','Chord','Cloud','Doorbell','Enharpment',
+        'Glass','Glisten','Glitch','Information_Bell','Information_Block','Jinja','Koto',
+        'Modular','Newsflash','PizzaBox','Polite','Ponderous','Reverie','Sharp','Sonar',
+        'Taptap','Tech'
+      ]
+    }
+  },
+  'minimal-ui': {
+    label: 'Minimal UI', color: '#4a8a7a',
+    path: 'sounds/minimal-ui/',
+    categories: {
+      'Completions': ['completion-success','completion-fail','completion-partial','completion-rotation'],
+      'Dialogs': ['dialog-error','dialog-error-serious','dialog-information','dialog-question','dialog-warning'],
+      'Messages': ['message-new-instant'],
+      'System': ['desktop-login','desktop-logout','service-login','service-logout','alarm-clock-elapsed'],
+      'Devices': ['device-added','device-removed','power-plug','power-unplug','audio-volume-change'],
+      'Alerts': ['battery-caution','battery-low','bell-window-system','trash-empty']
+    }
+  }
+};
+
+// ══════════════════════════════════════════════
+// UI Interaction Map
+// ══════════════════════════════════════════════
+const INTERACTIONS = {
+  'Message Lifecycle': [
+    { id: 'msg-sent', name: 'Message sent', priority: 'high', default: 'transition_up' },
+    { id: 'stream-begin', name: 'Streaming begins', priority: 'med', default: 'notification' },
+    { id: 'stream-success', name: 'Streaming complete — success', priority: 'high', default: 'celebration' },
+    { id: 'stream-error', name: 'Streaming complete — error', priority: 'high', default: 'caution' },
+    { id: 'user-stop', name: 'User stops generation', priority: 'high', default: 'transition_down' },
+    { id: 'compaction', name: 'Context compaction triggered', priority: 'med', default: 'disabled' },
+  ],
+  'Tool Execution': [
+    { id: 'tool-start', name: 'Tool invocation start', priority: 'med', default: 'tap_01' },
+    { id: 'tool-success', name: 'Tool success', priority: 'high', default: 'tap_02' },
+    { id: 'tool-fail', name: 'Tool failure', priority: 'high', default: 'caution' },
+    { id: 'bash-exec', name: 'Bash command execution', priority: 'high', default: 'button' },
+    { id: 'file-edit', name: 'File edit applied', priority: 'med', default: 'select' },
+  ],
+  'Permissions': [
+    { id: 'perm-prompt', name: 'Permission prompt appears', priority: 'high', default: 'notification' },
+    { id: 'perm-grant', name: 'Permission granted', priority: 'high', default: 'toggle_on' },
+    { id: 'perm-deny', name: 'Permission denied', priority: 'high', default: 'toggle_off' },
+    { id: 'perm-flash', name: 'Cross-session risk flash', priority: 'med', default: 'caution' },
+  ],
+  'Navigation': [
+    { id: 'quick-launch', name: 'Quick Launch open / close', priority: 'high', default: 'swipe_01' },
+    { id: 'conv-switcher', name: 'Conversation switcher', priority: 'med', default: 'swipe_02' },
+    { id: 'file-panel', name: 'File panel slide in/out', priority: 'med', default: 'swipe_03' },
+    { id: 'sidebar-toggle', name: 'Sidebar collapse / expand', priority: 'low', default: 'swipe_04' },
+    { id: 'tab-switch', name: 'Tab switch', priority: 'low', default: 'tap_03' },
+    { id: 'view-mode', name: 'View mode change', priority: 'med', default: 'swipe_05' },
+  ],
+  'Input & Composition': [
+    { id: 'slash-trigger', name: 'Slash command menu triggered', priority: 'med', default: 'tap_04' },
+    { id: 'slash-select', name: 'Slash command selected', priority: 'med', default: 'select' },
+    { id: 'file-mention', name: 'File mention inserted', priority: 'low', default: 'tap_05' },
+    { id: 'file-upload', name: 'File uploaded (drag & drop)', priority: 'high', default: 'button' },
+    { id: 'chip-select', name: 'Suggestion chip selected', priority: 'low', default: 'tap_01' },
+  ],
+  'Notifications': [
+    { id: 'update-avail', name: 'App update available', priority: 'med', default: 'notification' },
+    { id: 'update-restart', name: 'Update — restart required', priority: 'high', default: 'caution' },
+    { id: 'error-banner', name: 'Error banner appears', priority: 'high', default: 'disabled' },
+    { id: 'conn-lost', name: 'Connection lost', priority: 'high', default: 'caution' },
+    { id: 'conn-restored', name: 'Connection restored', priority: 'high', default: 'celebration' },
+  ],
+  'File & Editor': [
+    { id: 'file-open', name: 'File opened in viewer', priority: 'med', default: 'swipe' },
+    { id: 'lightbox', name: 'Image lightbox opened', priority: 'low', default: 'swipe_01' },
+    { id: 'find-file', name: 'Find-in-file activated', priority: 'low', default: 'tap_02' },
+    { id: 'code-copy', name: 'Code block copied', priority: 'high', default: 'select' },
+    { id: 'artifact-expand', name: 'Artifact card expanded', priority: 'med', default: 'swipe_02' },
+  ],
+  'Destructive Actions': [
+    { id: 'confirm-open', name: 'Confirm dialog opened', priority: 'high', default: 'caution' },
+    { id: 'destruct-confirm', name: 'Destructive action confirmed', priority: 'high', default: 'disabled' },
+    { id: 'feedback-submit', name: 'Feedback submitted', priority: 'med', default: 'tap_01' },
+  ],
+};
+
+// ══════════════════════════════════════════════
+// Flatten all sounds for dropdown options
+// ══════════════════════════════════════════════
+function getAllSounds() {
+  const sounds = [];
+  for (const [kitId, kit] of Object.entries(KITS)) {
+    for (const [cat, files] of Object.entries(kit.categories)) {
+      for (const file of files) {
+        sounds.push({
+          id: file,
+          label: file.replace(/_/g, ' ').replace(/-/g, ' '),
+          path: kit.path + file + '.wav',
+          kit: kit.label,
+          kitId,
+        });
+      }
+    }
+  }
+  return sounds;
+}
+
+const ALL_SOUNDS = getAllSounds();
+
+// ══════════════════════════════════════════════
+// Audio Engine — Web Audio API for live waveform
+// ══════════════════════════════════════════════
+let audioCtx = null;
+let analyser = null;
+let currentAudio = null;
+let currentMediaSource = null;
+let animFrameId = null;
+let loopEnabled = false;
+let overlapEnabled = true;
+
+function ensureAudioCtx() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 128;
+    analyser.smoothingTimeConstant = 0.75;
+    analyser.connect(audioCtx.destination);
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function getVolume() { return document.getElementById('volumeSlider').value / 100; }
+function getRate() { return document.getElementById('rateSlider').value / 100; }
+
+let currentBufferSource = null;
+let currentGainNode = null;
+const bufferCache = {};
+
+async function playSound(filePath, onEnd) {
+  ensureAudioCtx();
+
+  // Stop current
+  if (!overlapEnabled && currentBufferSource) {
+    try { currentBufferSource.stop(); } catch(e) {}
+  }
+
+  // Update sidebar immediately
+  const name = filePath.split('/').pop().replace('.wav', '');
+  const npEl = document.getElementById('npName');
+  npEl.textContent = name.replace(/_/g, ' ').replace(/-/g, ' ');
+  npEl.classList.remove('empty');
+  document.getElementById('waveformBox').classList.add('active');
+
+  // Load and decode buffer (cached)
+  if (!bufferCache[filePath]) {
+    try {
+      const resp = await fetch(filePath);
+      const arrayBuf = await resp.arrayBuffer();
+      bufferCache[filePath] = await audioCtx.decodeAudioData(arrayBuf);
+    } catch(e) {
+      // Fallback for file:// — use Audio element without visualizer
+      const audio = new Audio(filePath);
+      audio.volume = getVolume();
+      audio.playbackRate = getRate();
+      audio.loop = loopEnabled;
+      currentAudio = audio;
+      drawStaticWaveform(name);
+      audio.play().catch(() => {});
+      audio.onended = () => {
+        document.getElementById('waveformBox').classList.remove('active');
+        if (onEnd) onEnd();
+      };
+      return audio;
+    }
+  }
+
+  const buffer = bufferCache[filePath];
+  const source = audioCtx.createBufferSource();
+  source.buffer = buffer;
+  source.playbackRate.value = getRate();
+  source.loop = loopEnabled;
+
+  const gainNode = audioCtx.createGain();
+  gainNode.gain.value = getVolume();
+
+  source.connect(gainNode);
+  gainNode.connect(analyser);
+
+  source.start(0);
+  currentBufferSource = source;
+  currentGainNode = gainNode;
+
+  startLiveWaveform();
+
+  source.onended = () => {
+    stopLiveWaveform();
+    if (onEnd) onEnd();
+  };
+
+  // Return a proxy with .onended for compatibility
+  const proxy = {
+    _source: source,
+    set onended(fn) { source.onended = () => { stopLiveWaveform(); if (fn) fn(); }; }
+  };
+  return proxy;
+}
+
+function drawStaticWaveform(seed) {
+  const canvas = document.getElementById('waveformCanvas');
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const w = canvas.offsetWidth;
+  const h = canvas.offsetHeight;
+  canvas.width = w * dpr;
+  canvas.height = h * dpr;
+  ctx.scale(dpr, dpr);
+  canvas.style.opacity = '1';
+
+  let s = 0;
+  for (let i = 0; i < (seed || 'x').length; i++) s += (seed || 'x').charCodeAt(i);
+  function rand() { s = (s * 9301 + 49297) % 233280; return s / 233280; }
+
+  const bars = 48;
+  const barW = w / bars;
+  const mid = h / 2;
+
+  for (let i = 0; i < bars; i++) {
+    const val = rand() * 0.7 + 0.15;
+    const barH = val * h * 0.8;
+    ctx.fillStyle = `rgba(192, 67, 46, ${0.35 + val * 0.5})`;
+    roundedRect(ctx, i * barW + 1, mid - barH / 2, barW - 2, barH, 1.5);
+    ctx.fill();
+  }
+}
+
+// ══════════════════════════════════════════════
+// Live Waveform Visualizer
+// ══════════════════════════════════════════════
+function startLiveWaveform() {
+  if (animFrameId) cancelAnimationFrame(animFrameId);
+
+  const canvas = document.getElementById('waveformCanvas');
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const w = canvas.offsetWidth;
+  const h = canvas.offsetHeight;
+  canvas.width = w * dpr;
+  canvas.height = h * dpr;
+  ctx.scale(dpr, dpr);
+  canvas.style.opacity = '1';
+
+  const bufLen = analyser.frequencyBinCount;
+  const freqData = new Uint8Array(bufLen);
+  const barCount = Math.min(bufLen, 48);
+  const barW = w / barCount;
+  const mid = h / 2;
+
+  function draw() {
+    analyser.getByteFrequencyData(freqData);
+    ctx.clearRect(0, 0, w, h);
+
+    for (let i = 0; i < barCount; i++) {
+      const val = freqData[i] / 255;
+      const barH = Math.max(2, val * h * 0.85);
+
+      // Gradient from accent to a warmer tone based on amplitude
+      const alpha = 0.35 + val * 0.6;
+      ctx.fillStyle = `rgba(192, 67, 46, ${alpha})`;
+
+      const x = i * barW;
+      const radius = Math.min(barW / 2 - 0.5, 1.5);
+
+      // Rounded rect from center
+      roundedRect(ctx, x + 1, mid - barH / 2, barW - 2, barH, radius);
+      ctx.fill();
+    }
+
+    animFrameId = requestAnimationFrame(draw);
+  }
+
+  draw();
+}
+
+function roundedRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+function stopLiveWaveform() {
+  // Let it decay naturally by continuing to draw for a bit
+  setTimeout(() => {
+    if (currentAudio && !currentAudio.paused) return; // still playing (loop)
+    document.getElementById('waveformBox').classList.remove('active');
+    if (animFrameId) {
+      cancelAnimationFrame(animFrameId);
+      animFrameId = null;
+    }
+  }, 300);
+}
+
+// ══════════════════════════════════════════════
+// Build Soundboard
+// ══════════════════════════════════════════════
+let activeKit = 'snd-sine';
+
+function buildKitSelector() {
+  const el = document.getElementById('kitSelector');
+  el.innerHTML = '';
+
+  for (const [kitId, kit] of Object.entries(KITS)) {
+    const btn = document.createElement('button');
+    btn.className = 'kit-btn' + (kitId === activeKit ? ' active' : '');
+    btn.textContent = kit.label;
+    btn.addEventListener('click', () => {
+      activeKit = kitId;
+      buildKitSelector();
+      buildBoardGrid();
+    });
+    el.appendChild(btn);
+  }
+}
+
+function buildBoardGrid() {
+  const container = document.getElementById('boardGrid');
+  container.innerHTML = '';
+
+  const kit = KITS[activeKit];
+  let totalSounds = 0;
+
+  for (const [catName, files] of Object.entries(kit.categories)) {
+    totalSounds += files.length;
+
+    const label = document.createElement('div');
+    label.className = 'category-label';
+    label.textContent = catName;
+    container.appendChild(label);
+
+    const grid = document.createElement('div');
+    grid.className = 'tile-grid';
+
+    for (const file of files) {
+      const tile = document.createElement('div');
+      tile.className = 'sound-tile';
+
+      const displayName = file.replace(/_/g, ' ').replace(/-/g, ' ')
+        .replace(/\b\w/g, c => c.toUpperCase());
+
+      tile.innerHTML = `
+        <div class="tile-top">
+          <div class="tile-name">${displayName}</div>
+          <svg class="tile-icon" viewBox="0 0 16 16" fill="currentColor"><polygon points="3,2 13,8 3,14"/></svg>
+        </div>
+        <div class="tile-type">one shot</div>
+      `;
+
+      const filePath = kit.path + file + '.wav';
+      tile.addEventListener('click', () => {
+        document.querySelectorAll('.sound-tile.playing').forEach(t => t.classList.remove('playing'));
+        tile.classList.add('playing');
+        const audio = playSound(filePath);
+        audio.onended = () => tile.classList.remove('playing');
+      });
+
+      grid.appendChild(tile);
+    }
+
+    container.appendChild(grid);
+  }
+
+  document.getElementById('sampleCount').textContent = totalSounds + ' samples';
+}
+
+// ══════════════════════════════════════════════
+// Build Mapper
+// ══════════════════════════════════════════════
+const mappings = {};
+
+function getDefaultKit() { return 'snd-sine'; }
+
+function buildMapperRows() {
+  const container = document.getElementById('mapperRows');
+  container.innerHTML = '';
+
+  // Build dropdown option groups
+  let optionsHTML = '<option value="">— None —</option>';
+  for (const [kitId, kit] of Object.entries(KITS)) {
+    optionsHTML += `<optgroup label="${kit.label}">`;
+    for (const [cat, files] of Object.entries(kit.categories)) {
+      for (const file of files) {
+        const label = file.replace(/_/g, ' ').replace(/-/g, ' ');
+        const val = kitId + '::' + file;
+        optionsHTML += `<option value="${val}">${label}</option>`;
+      }
+    }
+    optionsHTML += '</optgroup>';
+  }
+
+  for (const [section, interactions] of Object.entries(INTERACTIONS)) {
+    const label = document.createElement('div');
+    label.className = 'category-label';
+    label.textContent = section;
+    container.appendChild(label);
+
+    const sec = document.createElement('div');
+    sec.className = 'mapper-section';
+
+    for (const inter of interactions) {
+      // Set default mapping
+      if (!mappings[inter.id]) {
+        mappings[inter.id] = getDefaultKit() + '::' + inter.default;
+      }
+
+      const row = document.createElement('div');
+      row.className = 'mapper-row';
+
+      const bullet = document.createElement('div');
+      bullet.className = 'row-bullet ' + inter.priority;
+      row.appendChild(bullet);
+
+      const name = document.createElement('div');
+      name.className = 'row-name';
+      name.textContent = inter.name;
+      row.appendChild(name);
+
+      const dropdown = document.createElement('select');
+      dropdown.className = 'row-dropdown';
+      dropdown.innerHTML = optionsHTML;
+      dropdown.value = mappings[inter.id] || '';
+      dropdown.addEventListener('change', () => {
+        mappings[inter.id] = dropdown.value;
+        updateSummary();
+        // Play preview
+        if (dropdown.value) {
+          const [kitId, file] = dropdown.value.split('::');
+          const kit = KITS[kitId];
+          if (kit) playSound(kit.path + file + '.wav');
+        }
+      });
+      row.appendChild(dropdown);
+
+      const playBtn = document.createElement('button');
+      playBtn.className = 'row-play-btn';
+      playBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><polygon points="3,2 13,8 3,14"/></svg>`;
+      playBtn.addEventListener('click', () => {
+        if (mappings[inter.id]) {
+          const [kitId, file] = mappings[inter.id].split('::');
+          const kit = KITS[kitId];
+          if (kit) {
+            playBtn.classList.add('playing-row');
+            const audio = playSound(kit.path + file + '.wav');
+            audio.onended = () => playBtn.classList.remove('playing-row');
+          }
+        }
+      });
+      row.appendChild(playBtn);
+
+      sec.appendChild(row);
+    }
+
+    container.appendChild(sec);
+  }
+
+  updateSummary();
+}
+
+function updateSummary() {
+  const list = document.getElementById('summaryList');
+  const entries = [];
+
+  for (const [section, interactions] of Object.entries(INTERACTIONS)) {
+    for (const inter of interactions) {
+      const val = mappings[inter.id];
+      if (val) {
+        const file = val.split('::')[1] || '';
+        const label = file.replace(/_/g, ' ').replace(/-/g, ' ');
+        entries.push(`${inter.name} &rarr; <span class="mapped-to">${label}</span>`);
+      }
+    }
+  }
+
+  if (entries.length === 0) {
+    list.innerHTML = '<li class="summary-empty">No mappings yet</li>';
+  } else {
+    list.innerHTML = entries.map(e => `<li class="summary-item">${e}</li>`).join('');
+  }
+}
+
+// ══════════════════════════════════════════════
+// View Switching
+// ══════════════════════════════════════════════
+document.querySelectorAll('.nav-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    document.querySelectorAll('.view-panel').forEach(v => v.classList.remove('active'));
+    document.getElementById('view-' + tab.dataset.view).classList.add('active');
+  });
+});
+
+// ══════════════════════════════════════════════
+// Controls
+// ══════════════════════════════════════════════
+document.getElementById('volumeSlider').addEventListener('input', e => {
+  document.getElementById('volumeVal').textContent = e.target.value + '%';
+  if (currentGainNode) currentGainNode.gain.value = e.target.value / 100;
+  if (currentAudio) currentAudio.volume = e.target.value / 100;
+});
+
+document.getElementById('rateSlider').addEventListener('input', e => {
+  document.getElementById('rateVal').textContent = (e.target.value / 100).toFixed(1) + 'x';
+  if (currentBufferSource) currentBufferSource.playbackRate.value = e.target.value / 100;
+  if (currentAudio) currentAudio.playbackRate = e.target.value / 100;
+});
+
+document.getElementById('toggleLoop').addEventListener('click', function() {
+  loopEnabled = !loopEnabled;
+  this.classList.toggle('on', loopEnabled);
+  if (currentAudio) currentAudio.loop = loopEnabled;
+  if (currentBufferSource) currentBufferSource.loop = loopEnabled;
+});
+
+document.getElementById('toggleOverlap').addEventListener('click', function() {
+  overlapEnabled = !overlapEnabled;
+  this.classList.toggle('on', overlapEnabled);
+});
+
+// Mapper actions
+document.getElementById('btnResetDefaults').addEventListener('click', () => {
+  for (const interactions of Object.values(INTERACTIONS)) {
+    for (const inter of interactions) {
+      mappings[inter.id] = getDefaultKit() + '::' + inter.default;
+    }
+  }
+  buildMapperRows();
+});
+
+document.getElementById('btnClearAll').addEventListener('click', () => {
+  for (const key of Object.keys(mappings)) mappings[key] = '';
+  buildMapperRows();
+});
+
+document.getElementById('btnExportJson').addEventListener('click', () => {
+  const output = {};
+  for (const [id, val] of Object.entries(mappings)) {
+    if (val) {
+      const [kitId, file] = val.split('::');
+      output[id] = { kit: kitId, sound: file, path: KITS[kitId].path + file + '.wav' };
+    }
+  }
+  const blob = new Blob([JSON.stringify(output, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'sound-map.json';
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+// Import modal
+const importModal = document.getElementById('importModal');
+const importTextarea = document.getElementById('importTextarea');
+const importError = document.getElementById('importError');
+
+function openImportModal() {
+  importTextarea.value = '';
+  importError.textContent = '';
+  importModal.classList.add('visible');
+  requestAnimationFrame(() => importTextarea.focus());
+}
+
+function closeImportModal() {
+  importModal.classList.remove('visible');
+}
+
+function applyImport() {
+  const text = importTextarea.value.trim();
+  if (!text) {
+    importError.textContent = 'Paste a JSON mapping first.';
+    return;
+  }
+  try {
+    const data = JSON.parse(text);
+    let applied = 0;
+    for (const [id, entry] of Object.entries(data)) {
+      if (mappings.hasOwnProperty(id) && entry.kit && entry.sound && KITS[entry.kit]) {
+        mappings[id] = entry.kit + '::' + entry.sound;
+        applied++;
+      }
+    }
+    if (applied === 0) {
+      importError.textContent = 'No valid mappings found. Check your JSON format.';
+      return;
+    }
+    buildMapperRows();
+    closeImportModal();
+  } catch (e) {
+    importError.textContent = 'Invalid JSON. Paste the output from Export JSON.';
+  }
+}
+
+document.getElementById('btnImportJson').addEventListener('click', openImportModal);
+document.getElementById('importModalClose').addEventListener('click', closeImportModal);
+document.getElementById('importCancelBtn').addEventListener('click', closeImportModal);
+document.getElementById('importApplyBtn').addEventListener('click', applyImport);
+importModal.addEventListener('click', (e) => {
+  if (e.target === importModal) closeImportModal();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && importModal.classList.contains('visible')) closeImportModal();
+});
+
+// ══════════════════════════════════════════════
+// Init
+// ══════════════════════════════════════════════
+buildKitSelector();
+buildBoardGrid();
+buildMapperRows();
+</script>
+</body>
+</html>
